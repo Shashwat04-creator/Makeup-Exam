@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Toxic Comment Detector - AI Powered</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box}
+        body{font-family:'Inter',sans-serif;background:#0a0a1a;color:#e0e0f0;min-height:100vh;overflow-x:hidden}
+        .bg-glow{position:fixed;top:-200px;left:-200px;width:600px;height:600px;background:radial-gradient(circle,rgba(99,102,241,.15),transparent 70%);pointer-events:none;z-index:0}
+        .bg-glow2{position:fixed;bottom:-200px;right:-200px;width:600px;height:600px;background:radial-gradient(circle,rgba(236,72,153,.1),transparent 70%);pointer-events:none;z-index:0}
+        .container{max-width:900px;margin:0 auto;padding:30px 20px;position:relative;z-index:1}
+        header{text-align:center;margin-bottom:40px}
+        .logo{font-size:14px;text-transform:uppercase;letter-spacing:4px;color:#818cf8;margin-bottom:10px;font-weight:600}
+        h1{font-size:42px;font-weight:800;background:linear-gradient(135deg,#818cf8,#c084fc,#f472b6);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:8px}
+        .subtitle{color:#94a3b8;font-size:15px;font-weight:300}
+        .card{background:rgba(15,15,35,.8);border:1px solid rgba(99,102,241,.15);border-radius:20px;padding:35px;margin-bottom:25px;backdrop-filter:blur(20px);transition:border-color .3s}
+        .card:hover{border-color:rgba(99,102,241,.35)}
+        .input-section label{font-size:13px;text-transform:uppercase;letter-spacing:2px;color:#818cf8;font-weight:600;margin-bottom:12px;display:block}
+        textarea{width:100%;height:120px;background:rgba(30,30,60,.6);border:2px solid rgba(99,102,241,.2);border-radius:14px;padding:18px;color:#e0e0f0;font-family:'Inter',sans-serif;font-size:16px;resize:none;outline:none;transition:border-color .3s}
+        textarea:focus{border-color:#818cf8}
+        textarea::placeholder{color:#4a4a6a}
+        .btn-row{display:flex;gap:12px;margin-top:18px}
+        .btn{padding:14px 32px;border:none;border-radius:12px;font-family:'Inter',sans-serif;font-size:15px;font-weight:600;cursor:pointer;transition:all .3s;display:flex;align-items:center;gap:8px}
+        .btn-primary{background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;flex:1;justify-content:center}
+        .btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(99,102,241,.4)}
+        .btn-primary:active{transform:translateY(0)}
+        .btn-secondary{background:rgba(99,102,241,.1);color:#818cf8;border:1px solid rgba(99,102,241,.3)}
+        .btn-secondary:hover{background:rgba(99,102,241,.2)}
+        .btn:disabled{opacity:.5;cursor:not-allowed;transform:none!important}
+        .result-card{display:none;animation:slideUp .5s ease}
+        @keyframes slideUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+        .result-header{display:flex;align-items:center;gap:16px;margin-bottom:20px}
+        .result-icon{width:64px;height:64px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:32px}
+        .result-icon.safe{background:rgba(34,197,94,.15);border:2px solid rgba(34,197,94,.3)}
+        .result-icon.toxic{background:rgba(239,68,68,.15);border:2px solid rgba(239,68,68,.3)}
+        .result-label{font-size:28px;font-weight:700}
+        .result-label.safe{color:#22c55e}
+        .result-label.toxic{color:#ef4444}
+        .result-sub{font-size:13px;color:#94a3b8;margin-top:2px}
+        .confidence-bar{height:10px;background:rgba(255,255,255,.05);border-radius:10px;overflow:hidden;margin:16px 0}
+        .confidence-fill{height:100%;border-radius:10px;transition:width 1s ease}
+        .confidence-fill.safe{background:linear-gradient(90deg,#22c55e,#4ade80)}
+        .confidence-fill.toxic{background:linear-gradient(90deg,#ef4444,#f87171)}
+        .meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+        .meta-item{background:rgba(30,30,60,.5);border-radius:10px;padding:14px}
+        .meta-item .label{font-size:11px;text-transform:uppercase;letter-spacing:1.5px;color:#64748b;margin-bottom:4px}
+        .meta-item .value{font-size:14px;color:#cbd5e1;word-break:break-word}
+        .history-title{font-size:13px;text-transform:uppercase;letter-spacing:2px;color:#818cf8;font-weight:600;margin-bottom:14px}
+        .history-list{display:flex;flex-direction:column;gap:8px;max-height:300px;overflow-y:auto}
+        .history-item{display:flex;align-items:center;gap:12px;background:rgba(30,30,60,.4);border-radius:10px;padding:12px 16px;border:1px solid rgba(99,102,241,.08);transition:background .2s;cursor:pointer}
+        .history-item:hover{background:rgba(30,30,60,.7)}
+        .history-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+        .history-dot.safe{background:#22c55e}
+        .history-dot.toxic{background:#ef4444}
+        .history-text{flex:1;font-size:13px;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .history-badge{font-size:11px;padding:4px 10px;border-radius:6px;font-weight:600}
+        .history-badge.safe{background:rgba(34,197,94,.12);color:#22c55e}
+        .history-badge.toxic{background:rgba(239,68,68,.12);color:#ef4444}
+        .viz-title{font-size:13px;text-transform:uppercase;letter-spacing:2px;color:#818cf8;font-weight:600;margin-bottom:16px}
+        .viz-tabs{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+        .viz-tab{padding:8px 16px;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;background:rgba(30,30,60,.5);color:#94a3b8;border:1px solid transparent;transition:all .2s}
+        .viz-tab.active{background:rgba(99,102,241,.15);color:#818cf8;border-color:rgba(99,102,241,.3)}
+        .viz-tab:hover{color:#c084fc}
+        .viz-img{width:100%;border-radius:12px;display:none}
+        .viz-img.active{display:block;animation:fadeIn .4s ease}
+        @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+        .spinner{display:none;width:20px;height:20px;border:3px solid rgba(255,255,255,.2);border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite}
+        @keyframes spin{to{transform:rotate(360deg)}}
+        .examples{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+        .example-chip{padding:6px 14px;background:rgba(99,102,241,.08);border:1px solid rgba(99,102,241,.15);border-radius:8px;font-size:12px;color:#94a3b8;cursor:pointer;transition:all .2s}
+        .example-chip:hover{background:rgba(99,102,241,.2);color:#c084fc;border-color:rgba(99,102,241,.4)}
+        .stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:25px}
+        .stat-card{background:rgba(15,15,35,.8);border:1px solid rgba(99,102,241,.12);border-radius:14px;padding:20px;text-align:center}
+        .stat-num{font-size:28px;font-weight:700;background:linear-gradient(135deg,#818cf8,#c084fc);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+        .stat-label{font-size:11px;text-transform:uppercase;letter-spacing:1.5px;color:#64748b;margin-top:4px}
+        ::-webkit-scrollbar{width:6px}
+        ::-webkit-scrollbar-track{background:transparent}
+        ::-webkit-scrollbar-thumb{background:rgba(99,102,241,.3);border-radius:3px}
+        @media(max-width:600px){h1{font-size:28px}.stats-row{grid-template-columns:1fr}.meta-grid{grid-template-columns:1fr}.container{padding:16px}}
+    </style>
+</head>
+<body>
+    <div class="bg-glow"></div>
+    <div class="bg-glow2"></div>
+    <div class="container">
+        <header>
+            <div class="logo">NLP + LSTM</div>
+            <h1>Toxic Comment Detector</h1>
+            <p class="subtitle">AI-powered comment analysis using Deep Learning</p>
+        </header>
+
+        <div class="stats-row">
+            <div class="stat-card">
+                <div class="stat-num">{{ (report.get('test_accuracy', 0) * 100)|round(1) if report else '—' }}%</div>
+                <div class="stat-label">Model Accuracy</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-num">300</div>
+                <div class="stat-label">Training Samples</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-num">LSTM</div>
+                <div class="stat-label">Architecture</div>
+            </div>
+        </div>
+
+        <div class="card input-section">
+            <label>Enter a comment to analyze</label>
+            <textarea id="commentInput" placeholder="Type a comment here... e.g. 'You are amazing!'"></textarea>
+            <div class="examples">
+                <span class="example-chip" onclick="useExample(this)">I appreciate your effort</span>
+                <span class="example-chip" onclick="useExample(this)">You are completely useless</span>
+                <span class="example-chip" onclick="useExample(this)">Great work on this project</span>
+                <span class="example-chip" onclick="useExample(this)">Nobody likes you go away</span>
+                <span class="example-chip" onclick="useExample(this)">Thank you for helping me</span>
+                <span class="example-chip" onclick="useExample(this)">You are so stupid</span>
+            </div>
+            <div class="btn-row">
+                <button class="btn btn-primary" id="analyzeBtn" onclick="analyze()">
+                    <span id="btnText">Analyze Comment</span>
+                    <div class="spinner" id="spinner"></div>
+                </button>
+                <button class="btn btn-secondary" onclick="clearAll()">Clear</button>
+            </div>
+        </div>
+
+        <div class="card result-card" id="resultCard">
+            <div class="result-header">
+                <div class="result-icon" id="resultIcon"></div>
+                <div>
+                    <div class="result-label" id="resultLabel"></div>
+                    <div class="result-sub" id="resultSub"></div>
+                </div>
+            </div>
+            <div class="confidence-bar">
+                <div class="confidence-fill" id="confidenceFill" style="width:0%"></div>
+            </div>
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <div class="label">Original Comment</div>
+                    <div class="value" id="metaOriginal"></div>
+                </div>
+                <div class="meta-item">
+                    <div class="label">After NLP Preprocessing</div>
+                    <div class="value" id="metaCleaned"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card" id="historyCard" style="display:none">
+            <div class="history-title">Prediction History</div>
+            <div class="history-list" id="historyList"></div>
+        </div>
+
+        <div class="card">
+            <div class="viz-title">Model Visualizations</div>
+            <div class="viz-tabs">
+                <div class="viz-tab active" onclick="showViz('acc',this)">Accuracy & Loss</div>
+                <div class="viz-tab" onclick="showViz('cm',this)">Confusion Matrix</div>
+                <div class="viz-tab" onclick="showViz('wf',this)">Word Frequency</div>
+                <div class="viz-tab" onclick="showViz('wc',this)">WordCloud</div>
+            </div>
+            <img src="/static/accuracy_loss.png" class="viz-img active" id="viz-acc" alt="Accuracy & Loss">
+            <img src="/static/confusion_matrix.png" class="viz-img" id="viz-cm" alt="Confusion Matrix">
+            <img src="/static/word_frequency.png" class="viz-img" id="viz-wf" alt="Word Frequency">
+            <img src="/static/wordcloud.png" class="viz-img" id="viz-wc" alt="WordCloud">
+        </div>
+    </div>
+
+    <script>
+        const history = [];
+
+        function useExample(el) {
+            document.getElementById('commentInput').value = el.textContent;
+        }
+
+        async function analyze() {
+            const comment = document.getElementById('commentInput').value.trim();
+            if (!comment) return;
+
+            const btn = document.getElementById('analyzeBtn');
+            const spinner = document.getElementById('spinner');
+            const btnText = document.getElementById('btnText');
+            btn.disabled = true; spinner.style.display = 'block'; btnText.textContent = 'Analyzing...';
+
+            try {
+                const res = await fetch('/predict', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({comment})
+                });
+                const data = await res.json();
+                showResult(data);
+                addHistory(data);
+            } catch (e) {
+                alert('Error: ' + e.message);
+            } finally {
+                btn.disabled = false; spinner.style.display = 'none'; btnText.textContent = 'Analyze Comment';
+            }
+        }
+
+        function showResult(data) {
+            const isSafe = data.label === 'Non-Toxic';
+            const cls = isSafe ? 'safe' : 'toxic';
+            document.getElementById('resultCard').style.display = 'block';
+            document.getElementById('resultIcon').className = 'result-icon ' + cls;
+            document.getElementById('resultIcon').innerHTML = isSafe ? '&#x2714;' : '&#x26A0;';
+            document.getElementById('resultLabel').className = 'result-label ' + cls;
+            document.getElementById('resultLabel').textContent = data.label;
+            document.getElementById('resultSub').textContent = data.confidence + '% confidence';
+            document.getElementById('metaOriginal').textContent = data.original;
+            document.getElementById('metaCleaned').textContent = data.cleaned;
+            const fill = document.getElementById('confidenceFill');
+            fill.className = 'confidence-fill ' + cls;
+            setTimeout(() => fill.style.width = data.confidence + '%', 50);
+        }
+
+        function addHistory(data) {
+            history.unshift(data);
+            const card = document.getElementById('historyCard');
+            card.style.display = 'block';
+            const list = document.getElementById('historyList');
+            const isSafe = data.label === 'Non-Toxic';
+            const cls = isSafe ? 'safe' : 'toxic';
+            const item = document.createElement('div');
+            item.className = 'history-item';
+            item.onclick = () => { document.getElementById('commentInput').value = data.original; analyze(); };
+            item.innerHTML = `<div class="history-dot ${cls}"></div>
+                <div class="history-text">${data.original}</div>
+                <span class="history-badge ${cls}">${data.label} (${data.confidence}%)</span>`;
+            list.prepend(item);
+        }
+
+        function clearAll() {
+            document.getElementById('commentInput').value = '';
+            document.getElementById('resultCard').style.display = 'none';
+            document.getElementById('confidenceFill').style.width = '0%';
+        }
+
+        function showViz(id, tab) {
+            document.querySelectorAll('.viz-img').forEach(i => i.classList.remove('active'));
+            document.querySelectorAll('.viz-tab').forEach(t => t.classList.remove('active'));
+            document.getElementById('viz-' + id).classList.add('active');
+            tab.classList.add('active');
+        }
+
+        document.getElementById('commentInput').addEventListener('keydown', e => {
+            if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); analyze(); }
+        });
+    </script>
+</body>
+</html>
